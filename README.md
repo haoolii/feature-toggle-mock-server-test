@@ -207,6 +207,11 @@ if (featureFlagConfig.enabled === false) return;
 
 Retry 必須先收到失敗，例如 network error、被取消或錯誤 response。永久 pending 的 request 沒有成功也沒有失敗，因此不會進入 retry。
 
+目前採用以下策略：
+
+- `pending` 不會 retry，因為 request 尚未成功或失敗，SDK 不會進入 retry 流程。外層 timeout 到期後會停止等待、進入 `catch` 並使用 default value；底層 `/v1/allflags` request 仍會保持 pending，不會被取消。
+- HTTP 400、500 等錯誤 response，交由 GO Feature Flag Provider SDK 內建的 retry 機制處理。
+
 若設定 `maxRetries: 3`，一般語意是首次 request 加上三次 retry，最多共四次 request。
 
 ### 為什麼目前的 initializer 不會阻塞 Angular？
