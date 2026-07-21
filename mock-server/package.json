@@ -1,0 +1,15 @@
+{
+  "name": "mock-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A dependency-free HTTPS mock server.",
+  "type": "module",
+  "scripts": {
+    "generate-cert": "node scripts/generate-cert.js",
+    "prestart": "node scripts/generate-cert.js",
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
