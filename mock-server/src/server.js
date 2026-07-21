@@ -22,10 +22,22 @@ const delayArgument = process.argv
   .slice(2)
   .find((argument) => argument.startsWith('--delay='));
 const delayMode = delayArgument?.slice('--delay='.length) ?? '0s';
+const statusArgument = process.argv
+  .slice(2)
+  .find((argument) => argument.startsWith('--status='));
+const statusCode = Number.parseInt(statusArgument?.slice('--status='.length) ?? '200', 10);
+const supportedStatusCodes = new Set([200, 400, 500]);
 
 if (!delayModes.has(delayMode)) {
   console.error(
     `Invalid delay "${delayMode}". Supported values: 0s, 0.1s, 1s, 5s, 30s, pending.`,
+  );
+  process.exit(1);
+}
+
+if (!supportedStatusCodes.has(statusCode)) {
+  console.error(
+    `Invalid status "${statusArgument?.slice('--status='.length)}". Supported values: 200, 400, 500.`,
   );
   process.exit(1);
 }
@@ -93,6 +105,22 @@ const server = https.createServer(
         await new Promise((resolve) => setTimeout(resolve, responseDelay));
       }
 
+      if (statusCode === 400) {
+        sendJson(response, 400, {
+          error: 'Bad Request',
+          message: 'Mock 400 response',
+        });
+        return;
+      }
+
+      if (statusCode === 500) {
+        sendJson(response, 500, {
+          error: 'Internal Server Error',
+          message: 'Mock 500 response',
+        });
+        return;
+      }
+
       sendJson(response, 200, {
         valid: true,
         flags: {
@@ -122,6 +150,7 @@ const server = https.createServer(
 server.listen(port, host, () => {
   console.log(`Mock server listening on https://localhost:${port}`);
   console.log(`POST /v1/allflags delay mode: ${delayMode}`);
+  console.log(`POST /v1/allflags status: ${statusCode}`);
 });
 
 const shutdown = () => server.close(() => process.exit(0));

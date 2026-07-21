@@ -38,6 +38,29 @@ npm start -- --delay=pending
 
 `pending` 只會讓 `/v1/allflags` 保持等待，`GET /health` 仍會正常回應。
 
+## 模擬 HTTP 狀態
+
+使用 `--status` 控制 `POST /v1/allflags` 的 HTTP 狀態碼：
+
+```powershell
+# 正常回應（預設）
+npm start -- --status=200
+
+# 模擬 Bad Request
+npm start -- --status=400
+
+# 模擬 Internal Server Error
+npm start -- --status=500
+```
+
+`--status` 可以和 `--delay` 同時使用，例如延遲 1 秒後回傳 500：
+
+```powershell
+npm start -- --delay=1s --status=500
+```
+
+支援的狀態碼為 `200`、`400`、`500`。`GET /health` 不受此參數影響，仍會回傳 200。
+
 ## API
 
 - `GET /health`：健康檢查
