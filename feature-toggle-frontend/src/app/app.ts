@@ -1,5 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+
+import { FeatureFlagService } from './feature-flags/feature-flag.service';
 
 @Component({
   selector: 'app-root',
@@ -8,5 +10,16 @@ import { RouterOutlet } from '@angular/router';
   styleUrl: './app.css'
 })
 export class App {
-  protected readonly title = signal('feature-toggle-frontend');
+  private readonly featureFlags = inject(FeatureFlagService);
+
+  protected readonly flagKey = 'demo-feature';
+  protected readonly isFeatureEnabled = this.featureFlags.isEnabled(
+    this.flagKey,
+    false,
+  );
+
+  protected showFeatureFlag(): void {
+    const enabled = this.featureFlags.isEnabled(this.flagKey, false);
+    alert(`${this.flagKey}: ${enabled}`);
+  }
 }

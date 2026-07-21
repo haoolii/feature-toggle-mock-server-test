@@ -11,23 +11,53 @@ cd mock-server
 npm start
 ```
 
-第一次啟動時會在 `certs/` 自動產生 localhost 自簽憑證。測試健康檢查：
+第一次啟動時會在 `certs/` 自動產生 localhost 自簽憑證。
+
+## 模擬回應延遲
+
+使用 `--delay` 設定 `POST /v1/allflags` 的回應狀態：
 
 ```powershell
-curl.exe -k https://localhost:3443/health
+# 0.1 秒
+npm start -- --delay=0.1s
+
+# 1 秒
+npm start -- --delay=1s
+
+# 5 秒
+npm start -- --delay=5s
+
+# 30 秒
+npm start -- --delay=30s
+
+# 永遠 pending，不送出 response
+npm start -- --delay=pending
 ```
 
-由於是自簽憑證，瀏覽器第一次連線時會顯示安全性警告；僅建議用於本機開發。
+未指定參數時使用 `0s`，立即回應。每次切換狀態前，請先停止目前的 server，再重新啟動。
 
-## 設定
+`pending` 只會讓 `/v1/allflags` 保持等待，`GET /health` 仍會正常回應。
 
-可透過環境變數調整：
+## API
+
+- `GET /health`：健康檢查
+- `POST /v1/allflags`：回傳 `demo-feature: true` 的 GO Feature Flag 模擬資料
+
+Request 範例：
+
+```json
+{
+  "evaluationContext": {
+    "key": "anonymous-user"
+  }
+}
+```
+
+## 環境變數
 
 - `PORT`：服務埠，預設 `3443`
 - `HOST`：監聽位址，預設 `0.0.0.0`
 - `SSL_KEY_PATH`：自訂私鑰路徑
 - `SSL_CERT_PATH`：自訂憑證路徑
 
-若設定自訂正式憑證，請同時指定 `SSL_KEY_PATH` 和 `SSL_CERT_PATH`。
-
-目前提供 `GET /health`，其他路徑會回傳 JSON 格式的 `404`，並已開放 CORS。
+自簽憑證僅建議用於本機開發。
