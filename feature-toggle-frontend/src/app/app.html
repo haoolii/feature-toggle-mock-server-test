@@ -1,24 +1,79 @@
 <main>
-  <section class="flag-card">
-    <p class="eyebrow">OpenFeature demo</p>
-    <h1>Feature flag</h1>
+  <section class="config-card">
+    <header>
+      <div>
+        <p class="eyebrow">Angular POC</p>
+        <h1>Fab Config Management</h1>
+      </div>
+      <span class="status" [attr.data-status]="status()">{{ status() }}</span>
+    </header>
+
+    <p class="description">
+      Values remain empty during <code>idle</code>/<code>loading</code> and are rendered only after
+      a terminal state.
+    </p>
 
     <dl>
       <div>
-        <dt>Key</dt>
-        <dd>{{ flagKey }}</dd>
+        <dt>Boolean · api-gateway-enabled</dt>
+        <dd data-testid="boolean-value">
+          @if (booleanValue() === undefined) {
+            <span class="waiting">Waiting for terminal state…</span>
+          } @else {
+            {{ booleanValue() }}
+          }
+        </dd>
       </div>
+
       <div>
-        <dt>Enabled</dt>
-        <dd class="flag-value" [class.enabled]="isFeatureEnabled">
-          {{ isFeatureEnabled }}
+        <dt>Number · retry-count</dt>
+        <dd data-testid="number-value">
+          @if (numberValue() === undefined) {
+            <span class="waiting">Waiting for terminal state…</span>
+          } @else {
+            {{ numberValue() }}
+          }
+        </dd>
+      </div>
+
+      <div>
+        <dt>String · gateway-name</dt>
+        <dd data-testid="string-value">
+          @if (stringValue() === undefined) {
+            <span class="waiting">Waiting for terminal state…</span>
+          } @else {
+            {{ stringValue() }}
+          }
+        </dd>
+      </div>
+
+      <div>
+        <dt>Array&lt;string&gt; · regions</dt>
+        <dd data-testid="array-value">
+          @if (arrayValue() === undefined) {
+            <span class="waiting">Waiting for terminal state…</span>
+          } @else {
+            {{ arrayValue() | json }}
+          }
+        </dd>
+      </div>
+
+      <div>
+        <dt>Object&lt;GatewayOptions&gt; · options</dt>
+        <dd data-testid="object-value">
+          @if (objectValue() === undefined) {
+            <span class="waiting">Waiting for terminal state…</span>
+          } @else {
+            {{ objectValue() | json }}
+          }
         </dd>
       </div>
     </dl>
 
-    <button type="button" (click)="showFeatureFlag()">
-      Check with isEnabled()
-    </button>
+    <p class="footnote">
+      The boolean result also triggers the original <code>alert()</code>
+      verification.
+    </p>
   </section>
 </main>
 

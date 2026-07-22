@@ -14,13 +14,20 @@ main {
   box-sizing: border-box;
 }
 
-.flag-card {
-  width: min(100%, 440px);
+.config-card {
+  width: min(100%, 760px);
   padding: 32px;
   border: 1px solid #dce2ee;
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 16px 40px rgb(31 45 74 / 10%);
+}
+
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
 }
 
 .eyebrow {
@@ -33,19 +40,52 @@ main {
 }
 
 h1 {
-  margin: 0 0 28px;
+  margin: 0;
   font-size: 32px;
 }
 
+.status {
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3157d5;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.status[data-status='ready'] {
+  background: #e8f7ee;
+  color: #177245;
+}
+
+.status[data-status='fallback'] {
+  background: #fff0f0;
+  color: #ba2929;
+}
+
+.description {
+  margin: 24px 0;
+  color: #52627a;
+  line-height: 1.6;
+}
+
+code,
+dd {
+  font-family: ui-monospace, monospace;
+}
+
 dl {
-  margin: 0 0 28px;
+  margin: 0;
+  border-top: 1px solid #e7ebf2;
 }
 
 dl div {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(180px, 1fr);
   gap: 24px;
-  padding: 14px 0;
+  padding: 16px 0;
   border-bottom: 1px solid #e7ebf2;
 }
 
@@ -55,35 +95,33 @@ dt {
 
 dd {
   margin: 0;
-  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
   font-weight: 700;
 }
 
-.flag-value {
-  color: #ba2929;
+.waiting {
+  color: #8a94a6;
+  font-weight: 500;
 }
 
-.flag-value.enabled {
-  color: #177245;
+.footnote {
+  margin: 22px 0 0;
+  color: #52627a;
+  font-size: 13px;
 }
 
-button {
-  width: 100%;
-  padding: 12px 18px;
-  border: 0;
-  border-radius: 9px;
-  background: #3157d5;
-  color: #fff;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 700;
-}
+@media (max-width: 620px) {
+  .config-card {
+    padding: 22px;
+  }
 
-button:hover {
-  background: #2647b7;
-}
+  header,
+  dl div {
+    grid-template-columns: 1fr;
+  }
 
-button:focus-visible {
-  outline: 3px solid #9aaff5;
-  outline-offset: 3px;
+  header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }

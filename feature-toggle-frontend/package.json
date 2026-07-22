@@ -17,8 +17,6 @@
     "@angular/forms": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
     "@angular/router": "^22.0.0",
-    "@openfeature/go-feature-flag-web-provider": "^0.2.9",
-    "@openfeature/web-sdk": "^1.9.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
