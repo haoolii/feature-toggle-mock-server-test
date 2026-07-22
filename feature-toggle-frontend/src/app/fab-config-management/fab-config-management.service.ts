@@ -90,16 +90,28 @@ export class FabConfigManagementService {
       })),
       tap((state) => this.stateSubject.next(state)),
       catchError((error: unknown) => {
-        const fallbackState: FabConfigTerminalState = {
-          status: 'fallback',
-          reason: this.getFallbackReason(error),
-          error,
-        };
+        const fallbackState = this.createFallbackState(error);
         this.stateSubject.next(fallbackState);
         return of(fallbackState);
       }),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
+
+    return this.initialization$;
+  }
+
+  /**
+   * Config 或 authentication 在 providerInit() 前失敗時，由 application 呼叫。
+   * The application calls this when config or authentication fails before providerInit().
+   */
+  providerFallback(error: unknown): Observable<FabConfigTerminalState> {
+    if (this.initialization$) {
+      return this.initialization$;
+    }
+
+    const fallbackState = this.createFallbackState(error);
+    this.stateSubject.next(fallbackState);
+    this.initialization$ = of(fallbackState).pipe(shareReplay({ bufferSize: 1, refCount: false }));
 
     return this.initialization$;
   }
@@ -178,6 +190,16 @@ export class FabConfigManagementService {
     }
 
     return params;
+  }
+
+  private createFallbackState(
+    error: unknown,
+  ): Extract<FabConfigTerminalState, { status: 'fallback' }> {
+    return {
+      status: 'fallback',
+      reason: this.getFallbackReason(error),
+      error,
+    };
   }
 
   private getFallbackReason(error: unknown): FabConfigFallbackReason {

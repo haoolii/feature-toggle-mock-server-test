@@ -6,6 +6,12 @@
 
 請保守修改、保留既有行為，不要 commit。
 
+## 使用方式
+
+把這份文件完整提供給公司專案中的 AI。這份文件本身就是完整的需求規格、風險清單、參考實作、實作計畫與驗收條件，不需要搭配本 POC 的其他 README、docs 或固定檔案路徑。
+
+AI 必須先探索目標 Nx workspace，再依實際 project graph、library boundary、import alias、authentication contract 與 test tooling 適配；不得假設本 POC 的目錄結構存在。
+
 ## 核心目標
 
 Consumer 可以用 Observable API 取得遠端設定，但 provider 還在初始化時，絕對不能提前收到 default value。
@@ -853,7 +859,18 @@ export class FabConfigManagementService {
 
 ```ts
 import { APP_INITIALIZER, Provider } from '@angular/core';
-import { catchError, Observable, of, switchMap, take } from 'rxjs';
+import {
+  catchError,
+  Observable,
+  of,
+  switchMap,
+  take,
+  throwIfEmpty,
+  timeout,
+} from 'rxjs';
+
+const CONFIG_RESOLUTION_TIMEOUT_MS = 10_000;
+const AUTHENTICATION_READY_TIMEOUT_MS = 10_000;
 
 export function nonBlockingFabInitializerFactory(
   authenticationService: AuthenticationService,
@@ -861,24 +878,58 @@ export function nonBlockingFabInitializerFactory(
   applicationFabConfig$: Observable<FabConfigManagementConfig>,
 ): () => void {
   return () => {
+    // 只在 callback 內 subscribe，不把 Observable/Promise return 給 Angular。
+    // 原因：若 APP_INITIALIZER 等待 pending config/auth/API，整個 App bootstrap 會被卡住。
     applicationFabConfig$
       .pipe(
+        // Config$ 可能 error 或永遠不 emit；first-value timeout 限制最長等待時間。
+        timeout({ first: CONFIG_RESOLUTION_TIMEOUT_MS }),
+
+        // 啟動只採用第一份 config，避免後續 emission 重跑 auth/providerInit。
         take(1),
+
+        // 正常 complete 但沒有 value 不會觸發 timeout，所以另外轉成 error。
+        throwIfEmpty(
+          () => new Error('Fab config completed without a value.'),
+        ),
+
+        // Config ready 後才開始判斷 authentication，避免多 initializer 的完成順序競態。
         switchMap((config) => {
           if (!config.enabled) {
+            // Disabled 不需要 token 或 HTTP，直接產生 disabled terminal state。
             return fabConfigManagementService.providerInit(config);
           }
 
-          return authenticationService.initialize().pipe(
-            switchMap(() =>
-              fabConfigManagementService.providerInit(config),
-            ),
-          );
+          return authenticationService
+            .initialize()
+            .pipe(
+              // Authentication 可能永久 pending，因此需要獨立 watchdog。
+              timeout({ first: AUTHENTICATION_READY_TIMEOUT_MS }),
+
+              // 只接受第一個 ready signal，避免 auth 後續 emission 重複初始化。
+              take(1),
+
+              // Complete 但沒有 ready signal 不是成功，必須轉入 fallback。
+              throwIfEmpty(
+                () =>
+                  new Error(
+                    'Authentication completed without a value.',
+                  ),
+              ),
+
+              // Auth ready 後才建立 Config Center request，確保 interceptor 已取得 token。
+              switchMap(() =>
+                fabConfigManagementService.providerInit(config),
+              ),
+            );
         }),
+
+        // Config/auth 任一 upstream error 都主動切換到 fallback，避免 consumer 永久等待。
         catchError((error: unknown) =>
           fabConfigManagementService.providerFallback(error),
         ),
       )
+      // Pipeline 是 cold，必須 subscribe 才會啟動；但 Subscription 不可 return 給 Angular。
       .subscribe({
         // Pipeline 已將預期錯誤轉成 terminal fallback。
         // 若此處仍收到 error，必須交由既有 global logger/error handler，
@@ -906,6 +957,7 @@ export const FAB_INITIALIZER_PROVIDER: Provider = {
 
 - `APPLICATION_FAB_CONFIG` 只是示意 token 名稱，不代表目標專案必須新增同名 token。
 - `reportUnexpectedBootstrapError` 只是示意；應沿用目標專案既有 logger/error handler。
+- Config 與 authentication timeout 數值只是示意，必須依目標系統 SLA 設定，並與 Config Center HTTP timeout 分開。
 - 若 `authenticationService.initialize()` 只 complete、不 emit，上述 `switchMap` 不會執行；必須依真實 contract 改成在 complete 後接續的寫法。
 - 若 authentication 已由既有 initializer 管理，優先整合既有流程，不要建立競爭的第二條初始化鏈。
 - Initializer function 必須回傳 `void`，不可把內部 Observable return 給 Angular。

@@ -145,6 +145,22 @@ describe('FabConfigManagementService', () => {
     expect(values).toEqual([true]);
   });
 
+  it('uses fallback when config or authentication fails before providerInit', () => {
+    const service = setup();
+    const values: boolean[] = [];
+    const terminalStates: string[] = [];
+
+    service.getBooleanValue('api-gateway-enabled', false).subscribe((value) => values.push(value));
+
+    service
+      .providerFallback(new Error('Upstream initialization failed'))
+      .subscribe((state) => terminalStates.push(state.status));
+
+    expect(values).toEqual([false]);
+    expect(terminalStates).toEqual(['fallback']);
+    httpTesting.expectNone(() => true);
+  });
+
   it('uses fallback when HttpClient throws synchronously', () => {
     const synchronousError = new Error('Synchronous request setup failure');
     const throwingHttp = {
@@ -206,14 +222,19 @@ describe('FabConfigManagementService', () => {
   it('emits the consumer default immediately when disabled', () => {
     const service = setup({ enabled: false });
     const values: boolean[] = [];
+    const statuses: string[] = [];
+    const terminalStatuses: string[] = [];
 
-    service.providerInit(activeConfig).subscribe();
+    service.state$.subscribe((state) => statuses.push(state.status));
+    service.providerInit(activeConfig).subscribe((state) => terminalStatuses.push(state.status));
     service
       .getBooleanValue('api-gateway-enabled', false)
       .pipe(take(1))
       .subscribe((value) => values.push(value));
 
     expect(values).toEqual([false]);
+    expect(statuses).toEqual(['idle', 'disabled']);
+    expect(terminalStatuses).toEqual(['disabled']);
     httpTesting.expectNone(() => true);
   });
 

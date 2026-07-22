@@ -1,86 +1,105 @@
-# Mock Server
+# Config Center Mock Server
 
-零相依套件的 Node.js HTTPS mock server。
+Dependency-free Node.js HTTPS mock server，用來驗證 Fab Config Management。
 
 ## 啟動
 
 需要 Node.js 18+ 與 OpenSSL：
 
 ```powershell
-cd mock-server
-npm start
+npm.cmd start
 ```
 
-第一次啟動時會在 `certs/` 自動產生 localhost 自簽憑證。
+`prestart` 會產生 localhost 自簽憑證，server 預設啟動於：
 
-## 模擬回應延遲
-
-使用 `--delay` 設定 `POST /v1/allflags` 的回應狀態：
-
-```powershell
-# 0.1 秒
-npm start -- --delay=0.1s
-
-# 1 秒
-npm start -- --delay=1s
-
-# 5 秒
-npm start -- --delay=5s
-
-# 30 秒
-npm start -- --delay=30s
-
-# 永遠 pending，不送出 response
-npm start -- --delay=pending
+```text
+https://localhost:3443
 ```
 
-未指定參數時使用 `0s`，立即回應。每次切換狀態前，請先停止目前的 server，再重新啟動。
+Health check：
 
-`pending` 只會讓 `/v1/allflags` 保持等待，`GET /health` 仍會正常回應。
-
-## 模擬 HTTP 狀態
-
-使用 `--status` 控制 `POST /v1/allflags` 的 HTTP 狀態碼：
-
-```powershell
-# 正常回應（預設）
-npm start -- --status=200
-
-# 模擬 Bad Request
-npm start -- --status=400
-
-# 模擬 Internal Server Error
-npm start -- --status=500
+```http
+GET /health
 ```
 
-`--status` 可以和 `--delay` 同時使用，例如延遲 1 秒後回傳 500：
+## Config Center API
 
-```powershell
-npm start -- --delay=1s --status=500
+```http
+GET /api/config-center/FOD/fab-config-management?mode=success
+Authorization: Bearer fake-keycloak-access-token
 ```
 
-支援的狀態碼為 `200`、`400`、`500`。`GET /health` 不受此參數影響，仍會回傳 200。
+未帶正確 Bearer token 時回 HTTP 401。
 
-## API
+### Modes
 
-- `GET /health`：健康檢查
-- `POST /v1/allflags`：回傳 `demo-feature: true` 的 GO Feature Flag 模擬資料
+```http
+GET /api/config-center/FOD/fab-config-management?mode=success
+GET /api/config-center/FOD/fab-config-management?mode=delay&delayMs=3000
+GET /api/config-center/FOD/fab-config-management?mode=pending
+GET /api/config-center/FOD/fab-config-management?mode=error
+GET /api/config-center/FOD/fab-config-management?mode=invalid
+```
 
-Request 範例：
+| Mode | Response |
+|---|---|
+| `success` | 約 500ms 後 HTTP 200 與五種合法資料型別 |
+| `delay` | `delayMs` 後 HTTP 200 |
+| `pending` | 保持 HTTP pending，永不呼叫 response end |
+| `error` | HTTP 500 |
+| `invalid` | HTTP 200，但 `data` 不是 Array |
+
+`delayMs` 必須是非負整數，否則回 HTTP 400。
+
+## Success Response
 
 ```json
 {
-  "evaluationContext": {
-    "key": "anonymous-user"
-  }
+  "service": "FOD",
+  "configKey": "fab-config-management",
+  "data": [
+    {
+      "fieldId": "api-gateway-enabled",
+      "dataType": "boolean",
+      "value": true
+    },
+    {
+      "fieldId": "retry-count",
+      "dataType": "number",
+      "value": 3
+    },
+    {
+      "fieldId": "gateway-name",
+      "dataType": "string",
+      "value": "FAB"
+    },
+    {
+      "fieldId": "regions",
+      "dataType": "array",
+      "value": ["TW", "JP"]
+    },
+    {
+      "fieldId": "options",
+      "dataType": "object",
+      "value": {
+        "strategy": "round-robin"
+      }
+    }
+  ]
 }
 ```
 
-## 環境變數
+## 測試
 
-- `PORT`：服務埠，預設 `3443`
-- `HOST`：監聽位址，預設 `0.0.0.0`
-- `SSL_KEY_PATH`：自訂私鑰路徑
-- `SSL_CERT_PATH`：自訂憑證路徑
+```powershell
+npm.cmd test
+```
 
-自簽憑證僅建議用於本機開發。
+Node test runner 會驗證 success、delay、pending、error、invalid 與 invalid delay。
+
+## Environment Variables
+
+- `PORT`：預設 `3443`。
+- `HOST`：預設 `0.0.0.0`。
+- `SSL_KEY_PATH`：自訂 private key。
+- `SSL_CERT_PATH`：自訂 certificate。
